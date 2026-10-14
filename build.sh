@@ -32,7 +32,10 @@ Options:
                     Note: the base and node-base images (stages 1 and 2) are
                     never pushed by this script regardless of this flag.
   --parallel <N>    Number of PHP variant builds to run in parallel in stage 3.
-                    Must be a positive integer. Default: 30.
+                    Must be a positive integer. Default: 20.
+  --version <X.Y>   Only build the variants of the given PHP version in stage 3
+                    (e.g. 8.4 builds 84, 84-cron, 84-noxdebug, 84-node24, ...).
+                    Also accepted without the dot (84). Stages 1 and 2 still run.
   -h, --help        Show this help message and exit.
 
 Examples:
@@ -40,6 +43,7 @@ Examples:
   ./build.sh --no-push              Build everything locally without pushing.
   ./build.sh --parallel 8           Limit stage-3 concurrency to 8 builds.
   ./build.sh --no-push --parallel 4 Local test build with 4 parallel jobs.
+  ./build.sh --version=8.4          Build and push only the PHP 8.4 variants.
 
 Requirements:
   - A working Docker daemon.
@@ -50,6 +54,18 @@ EOF
 
 PUSH=1
 PARALLEL=20
+PHP_VERSION=""
+set_php_version() {
+    if ! echo "$1" | grep -Eq '^[0-9]\.?[0-9]$'; then
+        echo "Option --version requires a PHP version like 8.4 (or 84)." >&2
+        exit 1
+    fi
+    PHP_VERSION="${1/./}"
+    if [ ! -d "$HERE/$PHP_VERSION" ]; then
+        echo "No build directory found for PHP version $1 ($HERE/$PHP_VERSION)." >&2
+        exit 1
+    fi
+}
 while [ $# -gt 0 ]; do
     case "$1" in
         --no-push) PUSH=0; shift ;;
@@ -66,6 +82,13 @@ while [ $# -gt 0 ]; do
                 exit 1
             fi
             PARALLEL="$val"; shift ;;
+        --version)
+            if [ -z "${2:-}" ]; then
+                echo "Option --version requires a PHP version like 8.4 (or 84)." >&2
+                exit 1
+            fi
+            set_php_version "$2"; shift 2 ;;
+        --version=*) set_php_version "${1#*=}"; shift ;;
         -h|--help) usage; exit 0 ;;
         *)
             echo "Unknown option: $1" >&2
@@ -147,6 +170,11 @@ build(){
 }
 export -f build
 
-find . -maxdepth 1 -type d -not -name ".*" -printf "%f\n" | xargs -P "$PARALLEL" -I {} bash -c 'build "{}"'
+if [ -n "$PHP_VERSION" ]; then
+    echo "Building only PHP $PHP_VERSION variants..."
+    find . -mindepth 1 -maxdepth 1 -type d \( -name "$PHP_VERSION" -o -name "$PHP_VERSION-*" \) -printf "%f\n" | xargs -P "$PARALLEL" -I {} bash -c 'build "{}"'
+else
+    find . -maxdepth 1 -type d -not -name ".*" -printf "%f\n" | xargs -P "$PARALLEL" -I {} bash -c 'build "{}"'
+fi
 
 exit 0;
