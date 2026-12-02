@@ -38,6 +38,9 @@ Options:
                     Also accepted without the dot (84). Stages 1 and 2 still run.
   -h, --help        Show this help message and exit.
 
+After pushing, the Docker Hub short descriptions and overviews of the built
+repositories are updated via ./update-descriptions.sh (needs .dockerhub_token).
+
 Examples:
   ./build.sh                        Build everything and push to Docker Hub.
   ./build.sh --no-push              Build everything locally without pushing.
@@ -175,6 +178,15 @@ if [ -n "$PHP_VERSION" ]; then
     find . -mindepth 1 -maxdepth 1 -type d \( -name "$PHP_VERSION" -o -name "$PHP_VERSION-*" \) -printf "%f\n" | xargs -P "$PARALLEL" -I {} bash -c 'build "{}"'
 else
     find . -maxdepth 1 -type d -not -name ".*" -printf "%f\n" | xargs -P "$PARALLEL" -I {} bash -c 'build "{}"'
+fi
+
+#update docker hub descriptions of the pushed repositories
+if [ "$PUSH" = "1" ]; then
+    if [ -n "$PHP_VERSION" ]; then
+        ./update-descriptions.sh "$PHP_VERSION" "$PHP_VERSION"-* || echo "WARNING: updating Docker Hub descriptions failed." >&2
+    else
+        ./update-descriptions.sh || echo "WARNING: updating Docker Hub descriptions failed." >&2
+    fi
 fi
 
 exit 0;
