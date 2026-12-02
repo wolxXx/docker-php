@@ -18,8 +18,8 @@ RUN apt install -y \
     php$phpVersion-dev \
     php$phpVersion-gd \
     php$phpVersion-gmp \
-    php$phpVersion-imagick \
-    php$phpVersion-imap \
+#    php$phpVersion-imagick \
+#    php$phpVersion-imap \
     php$phpVersion-intl \
     php$phpVersion-ldap \
     php$phpVersion-mbstring \
@@ -27,9 +27,9 @@ RUN apt install -y \
     php$phpVersion-readline \
     php$phpVersion-soap \
     php$phpVersion-tidy \
-    php$phpVersion-xdebug \
+#    php$phpVersion-xdebug \
     php$phpVersion-xml \
-    php$phpVersion-xmlrpc \
+#    php$phpVersion-xmlrpc \
     php$phpVersion-xsl \
     php$phpVersion-zip
 
